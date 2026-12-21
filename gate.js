@@ -57,8 +57,16 @@
     const same = reg && reg.email === email;
     const d = new Date(), ymd = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
     const unik = same ? reg.unik : (C.kodeUnik ? 1 + Math.floor(Math.random() * 299) : 0);
-    reg = { nama, email, wa, order: same ? reg.order : 'SKD-' + ymd + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(), unik, total: C.harga + unik, at: same ? reg.at : Date.now() };
+    reg = { nama, email, wa, terkirim: same ? reg.terkirim : '', order: same ? reg.order : 'SKD-' + ymd + '-' + Math.random().toString(36).slice(2, 6).toUpperCase().padEnd(4, '0'), unik, total: C.harga + unik, at: same ? reg.at : Date.now() };
     put(LS_REG, reg); step(2);
+    // kirim data pendaftar ke Google Sheet admin (dan email notifikasi), sekali per nomor pesanan
+    if (C.urlPendaftaran && reg.terkirim !== reg.order + wa) {
+      try {
+        fetch(C.urlPendaftaran, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ nama, email, wa, order: reg.order, total: reg.total }) })
+          .then(() => { reg.terkirim = reg.order + wa; put(LS_REG, reg); }).catch(() => {});
+      } catch (err) {}
+    }
   });
 
   $('fAktif').addEventListener('submit', async e => {

@@ -12,6 +12,8 @@ window.CONFIG = {
   ewallet: '',             // opsional, contoh: 'DANA 08xxxxxxxxxx a.n. ...'
   waAdmin: '628170138227',  // 0817-0138-227 dalam format internasional
   emailAdmin: '',          // opsional
+  // Alamat skrip Google Sheet penerima pendaftaran (catat ke Sheet + email ke admin)
+  urlPendaftaran: 'https://script.google.com/macros/s/AKfycbyhpR1iuKXOLS6DlGJH8oduwh4i3Veuk7eax0lHM2QbOAAD-6OKPVwMqaMTGr-OFA3g/exec',
   // Kunci publik untuk memeriksa kode aktivasi. Kunci rahasianya hanya dipegang admin.
   kunciPublik: 'aY8WOcQMZeoWj/Wh0GA1aMFPbDTxBO5a4kVYQDipo7k='
 };

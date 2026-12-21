@@ -1,5 +1,5 @@
 /* Service worker: menyimpan semua berkas agar aplikasi bisa dibuka tanpa internet. Naikkan VERSI setiap kali berkas diperbarui. */
-const VERSI = 'tryout-skd-v2';
+const VERSI = 'tryout-skd-v3';
 const BERKAS = ['./', './index.html', './app.js', './gate.js', './gen.js', './bank.js', './config.js', './install.js',
   './fonts.css', './manrope.woff2', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './maskable-512.png', './apple-touch-icon.png', './favicon.png'];
