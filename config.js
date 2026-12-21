@@ -11,5 +11,7 @@ window.CONFIG = {
   },
   ewallet: '',             // opsional, contoh: 'DANA 08xxxxxxxxxx a.n. ...'
   waAdmin: '628170138227',  // 0817-0138-227 dalam format internasional
-  emailAdmin: ''           // opsional
+  emailAdmin: '',          // opsional
+  // Kunci publik untuk memeriksa kode aktivasi. Kunci rahasianya hanya dipegang admin.
+  kunciPublik: 'aY8WOcQMZeoWj/Wh0GA1aMFPbDTxBO5a4kVYQDipo7k='
 };

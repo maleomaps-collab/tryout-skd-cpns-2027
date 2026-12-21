@@ -1,20 +1,28 @@
 /* Pendaftaran, pembayaran, dan aktivasi sebelum masuk dasbor */
 {
   const $ = id => document.getElementById(id);
-  const C = window.CONFIG, K = window.KODE;
+  const C = window.CONFIG;
   const LS_REG = 'skd27.daftar', LS_AKS = 'skd27.akses';
   const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const rp = n => 'Rp' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  const norm = s => (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const blank = '<span class="blank">belum diisi</span>';
+    const blank = '<span class="blank">belum diisi</span>';
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  async function sidik(code) {
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(K.salt + norm(code)));
-    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
+  /* Kode aktivasi = tanda tangan digital Ed25519 atas nomor WhatsApp pendaftar.
+     Halaman hanya menyimpan kunci publik, jadi kode tidak bisa dibuat dari sini,
+     dan kode untuk satu nomor tidak berlaku untuk nomor lain. */
+  const normWa = s => { let d = String(s || '').replace(/\D/g, ''); if (d.startsWith('0')) d = '62' + d.slice(1); else if (d.startsWith('8')) d = '62' + d; return d; };
+  const b64 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); s += '='.repeat((4 - s.length % 4) % 4); return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+  let pubKey = null;
+  async function valid(wa, code) {
+    try {
+      const raw = String(code || '').replace(/\s+/g, '').replace(/^SKD7-/i, '');
+      const sig = b64(raw); if (sig.length !== 64) return false;
+      pubKey = pubKey || await crypto.subtle.importKey('raw', b64(C.kunciPublik), { name: 'Ed25519' }, false, ['verify']);
+      return await crypto.subtle.verify({ name: 'Ed25519' }, pubKey, sig, new TextEncoder().encode('skd27|' + normWa(wa)));
+    } catch (e) { return false; }
   }
-  async function valid(code) { try { return K.h.has(await sidik(code)); } catch (e) { return false; } }
 
   let onOpen = null, reg = get(LS_REG);
 
@@ -25,7 +33,7 @@
     [1, 2, 3].forEach(i => { const e = $('st' + i); e.className = i === n ? 'on' : i < n ? 'ok' : ''; });
     if (n === 1 && reg) { $('rNama').value = reg.nama; $('rEmail').value = reg.email; $('rWa').value = reg.wa; }
     if (n === 2) renderPay();
-    if (n === 3) setTimeout(() => $('aKode').focus(), 50);
+    if (n === 3) { if (reg && !$('aWa').value) $('aWa').value = reg.wa; setTimeout(() => ($('aWa').value ? $('aKode') : $('aWa')).focus(), 50); }
   }
 
   function renderPay() {
@@ -55,13 +63,15 @@
 
   $('fAktif').addEventListener('submit', async e => {
     e.preventDefault();
-    const code = $('aKode').value;
-    if (norm(code).length < 8) { $('eAktif').textContent = 'Masukkan kode aktivasi lengkap.'; return; }
+    const wa = $('aWa').value, code = $('aKode').value;
+    if (!/^628\d{7,12}$/.test(normWa(wa))) { $('eAktif').textContent = 'Isi nomor WhatsApp yang Anda daftarkan, contoh 081234567890.'; return; }
+    if (code.replace(/\s+/g, '').length < 40) { $('eAktif').textContent = 'Tempel kode aktivasi lengkap dari pesan WhatsApp admin.'; return; }
     $('eAktif').textContent = 'Memeriksa kode…';
-    if (await valid(code)) {
-      put(LS_AKS, { kode: norm(code), nama: reg?.nama || '', email: reg?.email || '', at: Date.now() });
+    if (await valid(wa, code)) {
+      const nama = reg && normWa(reg.wa) === normWa(wa) ? reg.nama : '';
+      put(LS_AKS, { wa: normWa(wa), kode: code.replace(/\s+/g, ''), nama, at: Date.now() });
       $('eAktif').textContent = ''; open();
-    } else $('eAktif').textContent = 'Kode tidak dikenali. Periksa kembali huruf dan angkanya, atau hubungi admin.';
+    } else $('eAktif').textContent = 'Kode tidak cocok dengan nomor WhatsApp ini. Pastikan nomor sama persis dengan yang didaftarkan dan kode disalin utuh.';
   });
 
   document.addEventListener('click', e => {
@@ -85,7 +95,7 @@
   function open() {
     $('gate').classList.add('hide');
     const a = get(LS_AKS);
-    $('who').textContent = a && a.nama ? a.nama : 'Akun aktif'; $('who').classList.remove('hide'); $('logout').classList.remove('hide');
+    $('who').textContent = a ? (a.nama ? a.nama + ' · ' : '') + '0' + String(a.wa || '').slice(2) : 'Akun aktif'; $('who').classList.remove('hide'); $('logout').classList.remove('hide');
     if (onOpen) onOpen();
   }
 
@@ -93,7 +103,7 @@
     async whenOpen(cb) {
       onOpen = cb;
       const a = get(LS_AKS);
-      if (a && a.kode && await valid(a.kode)) open(); else { put(LS_AKS, null); showGate(); }
+      if (a && a.wa && a.kode && await valid(a.wa, a.kode)) open(); else { put(LS_AKS, null); showGate(); }
     },
     reg: () => reg
   };

@@ -67,8 +67,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .card h2{font-size:22px;margin-bottom:4px}
 .fld{display:grid;gap:6px;margin-top:14px}
 .fld label{font-weight:700;font-size:14px}
-.fld input{min-height:46px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;background:var(--bg);width:100%}
-.fld input:focus{border-color:var(--ink)}
+.fld input,.fld textarea{min-height:46px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;background:var(--bg);width:100%}
+.fld textarea{padding:10px 12px;resize:vertical;font:13px/1.4 ui-monospace,Consolas,monospace;word-break:break-all}
+.fld input:focus,.fld textarea:focus{border-color:var(--ink)}
 .err{color:var(--no);font-size:13px;font-weight:600;min-height:18px}
 .card .btn{width:100%;margin-top:16px}
 .link{background:none;border:0;padding:8px 0;font-weight:700;text-decoration:underline;color:var(--ink);min-height:44px}
@@ -77,7 +78,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .amt{font-size:30px;font-weight:800;letter-spacing:-.01em}
 .blank{color:var(--no);font-weight:600;font-style:italic}
 .cp{min-height:32px;padding:0 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);font-size:13px;font-weight:700;margin-left:6px}
-.code{text-transform:uppercase;letter-spacing:.12em;font-weight:800}
+.code{font-weight:600}
 .note{font-size:13px;color:var(--mute);margin-top:12px}
 @media(max-width:860px){.gw{grid-template-columns:1fr}}
 </style>
@@ -125,8 +126,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 
     <form id="fAktif" class="hide" novalidate>
       <h2>Masukkan kode aktivasi</h2>
-      <p class="small">Kode dikirim admin ke WhatsApp atau email Anda setelah pembayaran diverifikasi. Contoh format: SKD7-XXXX-XXXX.</p>
-      <div class="fld"><label for="aKode">Kode aktivasi</label><input id="aKode" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="SKD7-XXXX-XXXX" required></div>
+      <p class="small">Kode dikirim admin ke WhatsApp Anda setelah pembayaran diverifikasi. Satu kode hanya berlaku untuk satu nomor WhatsApp pendaftar.</p>
+      <div class="fld"><label for="aWa">Nomor WhatsApp terdaftar</label><input id="aWa" type="tel" autocomplete="tel" inputmode="tel" placeholder="08xxxxxxxxxx" required></div>
+      <div class="fld"><label for="aKode">Kode aktivasi</label><textarea id="aKode" class="code" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Tempel kode dari WhatsApp, diawali SKD7-" required></textarea></div>
       <div class="err" id="eAktif"></div>
       <button class="btn" type="submit">Aktifkan dan masuk</button>
       <button class="link" type="button" data-go="1">Belum punya kode? Daftar dulu</button>
@@ -322,7 +324,6 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 </div>
 
 <script src="config.js"></script>
-<script src="codes.js"></script>
 <script src="bank.js"></script>
 <script src="gen.js"></script>
 <script src="gate.js"></script>
