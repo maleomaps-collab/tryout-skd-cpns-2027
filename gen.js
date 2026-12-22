@@ -69,6 +69,60 @@
     return mk(R, 'TIU', 'Deret Angka', `Suku berikutnya dari deret <b>${show.map(fmt).join(', ')}, ...</b> adalah ...`, fmt(ans), numW2(R, ans, [ans + d0, ans - d0, seq[n - 1] + (seq[n - 1] - seq[n - 2]), ans + 2, ans - 2], true).map(fmt), e);
   }
 
+  /* ---------------- DERET TABEL ---------------- */
+  // Tabel angka dengan satu sel "?". Aturan dipilih acak; tabel dibuang bila aturan lain juga cocok dengan baris contoh.
+  const TBL_RULES = [
+    { t: 'C = A + B', f: (a, b) => a + b },
+    { t: 'C = A × B', f: (a, b) => a * b },
+    { t: 'C = A × 2 + B', f: (a, b) => 2 * a + b },
+    { t: 'C = A + B × 2', f: (a, b) => a + 2 * b },
+    { t: 'C = (A + B) × 2', f: (a, b) => 2 * (a + b) },
+    { t: 'C = A² + B', f: (a, b) => a * a + b },
+    { t: 'C = A × B − A', f: (a, b) => a * b - a },
+    { t: 'C = A × B + B', f: (a, b) => a * b + b },
+    { t: 'C = A − B', f: (a, b) => a - b },
+  ];
+  const tblHtml = (rows, head) => `<table class="dt">${head ? `<tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>` : ''}${rows.map(r => `<tr>${r.map(v => `<td>${v === '?' ? '<b>?</b>' : fmt(v)}</td>`).join('')}</tr>`).join('')}</table>`;
+  function deretTabel(R) {
+    const t = ri(R, 0, 9);
+    if (t <= 6) {
+      // tiga kolom A, B, C dengan C = aturan(A, B); "?" di baris terakhir
+      const ri0 = ri(R, 0, TBL_RULES.length - 1), rule = TBL_RULES[ri0];
+      const lo = 2, hi = rule.t === 'C = A + B' ? 40 : rule.t === 'C = A − B' ? 60 : 12;
+      const rows = [];
+      for (let i = 0; i < 3; i++) { let a = ri(R, lo, hi), b = ri(R, lo, rule.t === 'C = A − B' ? a - 1 : hi); if (b < 1 || (rule.t === 'C = A − B' && b >= a)) return null; rows.push([a, b, rule.f(a, b)]); }
+      // tidak ambigu: tidak ada aturan lain yang cocok dengan dua baris contoh namun berbeda di baris soal
+      for (const o of TBL_RULES) { if (o === rule) continue; if (rows.slice(0, 2).every(r => o.f(r[0], r[1]) === r[2])) return null; }
+      if (new Set(rows.flat()).size < 7) return null;
+      const pos = R() < 0.65 ? 2 : ri(R, 0, 1), last = rows[2], ans = last[pos];
+      // sel A atau B yang hilang hanya untuk aturan yang dapat dibalik dengan jelas
+      if (pos !== 2 && !['C = A + B', 'C = A × B', 'C = A − B', 'C = A × 2 + B', 'C = A + B × 2'].includes(rule.t)) return null;
+      const show = rows.map((r, i) => i === 2 ? r.map((v, j) => (j === pos ? '?' : v)) : r);
+      const [a, b, c] = last;
+      const ex = `${rule.t} pada setiap baris. Contoh baris pertama: ${rows[0].slice(0, 2).map(fmt).join(' dan ')} menghasilkan ${fmt(rows[0][2])}. Baris terakhir: ` +
+        (pos === 2 ? `${rule.t.replace('C = ', '').replace(/A/g, fmt(a)).replace(/B/g, fmt(b))} = ${fmt(c)}.` : `bilangan yang memenuhi adalah ${fmt(ans)}, karena ${rule.t.replace('C', fmt(c)).replace(/A/g, fmt(a)).replace(/B/g, fmt(b))}.`);
+      const alts = TBL_RULES.filter(o => o !== rule).map(o => o.f(a, b));
+      const w = pos === 2 ? alts.concat([ans + 1, ans - 1, ans + 2, ans + 10]) : [ans + 1, ans - 1, ans + 2, ans - 2, ans * 2, c - ans];
+      return mk(R, 'TIU', 'Deret Tabel', `Perhatikan tabel berikut. Bilangan yang tepat untuk mengganti tanda tanya adalah ...${tblHtml(show, ['A', 'B', 'C'])}`, fmt(ans), numW2(R, ans, w, rule.t !== 'C = A − B').map(fmt), ex);
+    }
+    if (t <= 8) {
+      // setiap kolom membentuk deret aritmetika dengan beda berbeda
+      const cols = 3, n = 4, st = [...Array(cols)].map(() => ri(R, 2, 30)), df = shuf(R, [2, 3, 4, 5, 6, 7, 8, 9]).slice(0, cols);
+      const g = [...Array(n)].map((_, i) => st.map((s0, j) => s0 + i * df[j]));
+      // jangan sampai baris juga mengikuti aturan A,B,C (agar tidak ambigu)
+      if (g.slice(0, 3).some(r => TBL_RULES.some(o => o.f(r[0], r[1]) === r[2]))) return null;
+      const pc = ri(R, 0, cols - 1), ans = g[n - 1][pc];
+      const show = g.map((r, i) => (i === n - 1 ? r.map((v, j) => (j === pc ? '?' : v)) : r));
+      const ex = `Setiap kolom bertambah tetap dari atas ke bawah: kolom 1 +${df[0]}, kolom 2 +${df[1]}, kolom 3 +${df[2]}. Jadi ${fmt(g[n - 2][pc])} + ${df[pc]} = ${fmt(ans)}.`;
+      return mk(R, 'TIU', 'Deret Tabel', `Perhatikan tabel berikut. Bilangan yang tepat untuk mengganti tanda tanya adalah ...${tblHtml(show)}`, fmt(ans), numW2(R, ans, [ans + 1, ans - 1, ans + df[pc], ans - df[pc], g[n - 1][(pc + 1) % cols], ans + 2], true).map(fmt), ex);
+    }
+    // t = 9: empat kolom, kolom terakhir = jumlah tiga kolom sebelumnya
+    const rows = [...Array(3)].map(() => { const a = ri(R, 2, 25), b = ri(R, 2, 25), c = ri(R, 2, 25); return [a, b, c, a + b + c]; });
+    const ans = rows[2][3], show = rows.map((r, i) => (i === 2 ? [r[0], r[1], r[2], '?'] : r));
+    const [a, b, c] = rows[2];
+    return mk(R, 'TIU', 'Deret Tabel', `Perhatikan tabel berikut. Bilangan yang tepat untuk mengganti tanda tanya adalah ...${tblHtml(show)}`, fmt(ans), numW2(R, ans, [a + b, b + c, ans + 1, ans - 1, ans + 2, a * b - c], true).map(fmt), `D = A + B + C pada setiap baris. Baris terakhir: ${fmt(a)} + ${fmt(b)} + ${fmt(c)} = ${fmt(ans)}.`);
+  }
+
   /* ---------------- BERHITUNG ---------------- */
   function hitung(R) {
     const t = ri(R, 0, 6);
@@ -380,7 +434,7 @@
   const TKP_Q = [['Pelayanan Publik', 8], ['Jejaring Kerja', 7], ['Sosial Budaya', 8], ['Adaptasi TIK', 7], ['Profesionalisme', 8], ['Anti Radikalisme', 7]];
   /* TIU sesuai KepmenPANRB 674/2026 — Verbal: silogisme, penalaran induktif, analitis; Numerik: berhitung, deret angka,
      perbandingan kuantitatif, soal cerita; Figural: serial, analogi, penalaran matriks. Jumlah per materi = perkiraan. */
-  const TIU_Q = [[silogisme, 4], ['IND', 3], [analitis, 3], [hitung, 4], [deretAngka, 4], [perbKuant, 3], [cerita, 4], [figural, 4], [figAnalogi, 3], [figMatrix, 3]];
+  const TIU_Q = [[silogisme, 4], ['IND', 3], [analitis, 3], [hitung, 4], [deretAngka, 2], [deretTabel, 2], [perbKuant, 3], [cerita, 4], [figural, 4], [figAnalogi, 3], [figMatrix, 3]];
 
   /* variasikan jenis pola dalam satu paket: jenis yang sama dibatasi */
   function gen(R, fn, n, seenQ, per = 1) {

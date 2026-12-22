@@ -10,7 +10,7 @@
   };
   const PASS = { TWK: 65, TIU: 80, TKP: 166 }, MAX = { TWK: 150, TIU: 175, TKP: 225 };
   const LET = 'ABCDE';
-  const TIUG = { 'Silogisme': 'Verbal', 'Penalaran Induktif': 'Verbal', 'Analitis': 'Verbal', 'Berhitung': 'Numerik', 'Deret Angka': 'Numerik', 'Perbandingan Kuantitatif': 'Numerik', 'Soal Cerita': 'Numerik', 'Serial Gambar': 'Figural', 'Analogi Gambar': 'Figural', 'Penalaran Matriks': 'Figural' };
+  const TIUG = { 'Silogisme': 'Verbal', 'Penalaran Induktif': 'Verbal', 'Analitis': 'Verbal', 'Berhitung': 'Numerik', 'Deret Angka': 'Numerik', 'Deret Tabel': 'Numerik', 'Perbandingan Kuantitatif': 'Numerik', 'Soal Cerita': 'Numerik', 'Serial Gambar': 'Figural', 'Analogi Gambar': 'Figural', 'Penalaran Matriks': 'Figural' };
 
   let S = { mode: 'full', shown: 60, active: null, hist: [], view: 'home', last: null, filter: 'all' };
   let QS = [], tick = null;
